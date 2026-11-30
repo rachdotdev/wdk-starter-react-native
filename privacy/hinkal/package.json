@@ -1,0 +1,13 @@
+{
+  "name": "privacy-article-hinkal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install:article": "npm install @hinkal/wdk-wallet-evm-hinkal@0.0.7 && npm install --save-dev esbuild@0.25.12",
+    "build": "npx esbuild send.js --bundle --platform=node --format=cjs '--external:@hinkal/common/*' --external:sodium-native --external:sodium-universal --outfile=send.cjs",
+    "send": "npm run build && node --env-file=.env send.cjs",
+    "bad-input": "npm run build && RECIPIENT=not-an-address node --env-file=.env send.cjs",
+    "stuck": "node build-stuck.mjs && npx esbuild .run-stuck.js --bundle --platform=node --format=cjs '--external:@hinkal/common/*' --external:sodium-native --external:sodium-universal --outfile=stuck.cjs && node --env-file=.env stuck.cjs",
+    "native-esm": "node -e \"import('@hinkal/wdk-wallet-evm-hinkal')\""
+  }
+}
