@@ -9,8 +9,11 @@ import {
   ArrowLeftRight,
   CreditCard,
   RefreshCw,
+  ShieldCheck,
+  ChevronRight,
 } from 'lucide-react-native';
-import { Screen, Text, LoadingState, ErrorState, AssetIcon } from '@/components';
+import { Screen, Text, Card, LoadingState, ErrorState, AssetIcon } from '@/components';
+import { isPrivacyConfigured } from '@/privacy/client';
 import { useTheme } from '@/theme';
 import { useResponsive } from '@/theme/responsive';
 import { useWdkBalances, useWdkAccount, useWdkTotalUsd } from '@/wdk/hooks/useWalletData';
@@ -149,6 +152,20 @@ export default function WalletHome() {
           <ActionButton icon={<ArrowLeftRight size={moderateScale(20)} color={theme.colors.textSecondary} />} label="Swap" onPress={() => comingSoon('Swap')} disabled />
           <ActionButton icon={<CreditCard size={moderateScale(20)} color={theme.colors.textSecondary} />} label="Buy" onPress={() => comingSoon('Buy')} disabled />
         </View>
+
+        {/* Private payments demo (Bermuda, Plasma testnet): see app/privacy. */}
+        {isPrivacyConfigured && (
+          <Pressable onPress={() => router.push('/privacy')}>
+            <Card style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <ShieldCheck size={moderateScale(20)} color={theme.colors.brand} />
+              <View style={{ flex: 1 }}>
+                <Text variant="tokenName">Private payments</Text>
+                <Text variant="small" color="textSecondary">Shielded balances with Bermuda · Plasma testnet demo</Text>
+              </View>
+              <ChevronRight size={moderateScale(18)} color={theme.colors.textSecondary} />
+            </Card>
+          </Pressable>
+        )}
 
         {/* Tokens */}
         <Text variant="label" style={{ marginBottom: 4, fontWeight:'bold', marginTop:10 }}>Tokens</Text>

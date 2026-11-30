@@ -1,0 +1,17 @@
+{
+  "name": "wdk-starter-privacy-server",
+  "private": true,
+  "description": "Backend for the Privacy screen: runs Bermuda shielded deposits, transfers and withdrawals on Plasma testnet, because Bermuda's prover can't load in the app's WDK worklet bundle yet.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env index.js"
+  },
+  "dependencies": {
+    "@bermuda/wdk-wallet-evm-bermuda": "github:BermudaBay/wdk-wallet-evm-bermuda#c61ea036c6bf427420d9215a819cf9db95cb0164",
+    "@tetherto/wdk-wallet": "1.0.0-beta.17",
+    "@tetherto/wdk-wallet-evm": "1.0.0-beta.17"
+  }
+}
