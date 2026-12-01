@@ -56,3 +56,33 @@ export const shortAmount = (formatted: string) => {
   const trimmed = fraction.slice(0, 4).replace(/0+$/, '');
   return trimmed ? `${whole}.${trimmed}` : whole;
 };
+
+// ── Hinkal private send (real funds, see privacy/server/hinkal.js) ──────────
+
+export type HinkalStatus =
+  | { enabled: false }
+  | {
+      enabled: true;
+      network: { chainId: number; explorer: string };
+      token: { address: string; symbol: string; decimals: number };
+      amount: Amount;
+      sender: { address: string; eth: Amount; balance: Amount };
+      recipient: string;
+      stuck: { token: string; balance: Amount }[];
+    };
+
+export type HinkalSend = { depositTxHash: string; scheduleId: string; explorerUrl: string };
+
+export type HinkalSendStatus = {
+  scheduleId: string;
+  transactions: { status: string; scheduledTime: string; txHash: string | null; explorerUrl: string | null }[];
+};
+
+export const fetchHinkalStatus = () => request<HinkalStatus>('GET', '/hinkal/status');
+export const hinkalPrivateSend = () => request<HinkalSend>('POST', '/hinkal/send', {});
+export const fetchHinkalSendStatus = (scheduleId: string) =>
+  request<HinkalSendStatus>('GET', `/hinkal/send-status?scheduleId=${encodeURIComponent(scheduleId)}`);
+export const hinkalRecover = () => request<{ hashes: string[]; explorerUrls: string[] }>('POST', '/hinkal/recover', {});
+
+/** A scheduled leg that won't change any more. */
+export const isFinalHinkalStatus = (status: string) => ['completed', 'failed', 'deposit_failed'].includes(status);

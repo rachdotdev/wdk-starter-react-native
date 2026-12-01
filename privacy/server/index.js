@@ -1,7 +1,9 @@
 import { createServer } from 'node:http'
 import { createPrivacyService, InputError } from './bermuda.js'
+import { createHinkalService } from './hinkal.js'
 
 const service = createPrivacyService()
+const hinkal = createHinkalService()
 const port = Number(process.env.PORT || 8788)
 
 const send = (res, status, body) => {
@@ -27,7 +29,12 @@ const routes = {
   'GET /balances': () => service.getBalances(),
   'POST /shield': async (req) => service.shield(await readJson(req)),
   'POST /pay': async (req) => service.pay(await readJson(req)),
-  'POST /withdraw': async (req) => service.withdraw(await readJson(req))
+  'POST /withdraw': async (req) => service.withdraw(await readJson(req)),
+  // Hinkal private sends: real funds on the chain HINKAL_RPC_URL points to.
+  'GET /hinkal/status': () => hinkal.getStatus(),
+  'POST /hinkal/send': () => hinkal.send(),
+  'GET /hinkal/send-status': (req, url) => hinkal.sendStatus({ scheduleId: url.searchParams.get('scheduleId') }),
+  'POST /hinkal/recover': () => hinkal.recover()
 }
 
 createServer(async (req, res) => {
@@ -36,7 +43,7 @@ createServer(async (req, res) => {
   if (!route) return send(res, 404, { error: 'Not found' })
   const started = Date.now()
   try {
-    const body = await route(req)
+    const body = await route(req, url)
     console.log(`${req.method} ${url.pathname} ok in ${((Date.now() - started) / 1000).toFixed(1)} s`)
     return send(res, 200, body)
   } catch (error) {
@@ -49,6 +56,7 @@ createServer(async (req, res) => {
 
 const shutdown = () => {
   service.dispose()
+  hinkal.dispose()
   process.exit(0)
 }
 process.on('SIGINT', shutdown)

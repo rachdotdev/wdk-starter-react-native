@@ -34,3 +34,24 @@ npm run bad-input           # expects "Check your input: Invalid recipient addre
 npm run stuck               # read-only: stuckUtxoBalances()
 npm run send                # privateSend() of 1 unit of TOKEN to RECIPIENT
 ```
+
+## Demo screens in the app
+
+`privacy/server` backs two screens, reachable from the Wallet tab when
+`EXPO_PUBLIC_PRIVACY_SERVER_URL` is set:
+
+| Screen | Module | Network | Server routes |
+|---|---|---|---|
+| Private payments (`src/app/privacy`) | Bermuda | Plasma testnet | `GET /balances`, `POST /shield`, `/pay`, `/withdraw` |
+| Private send (`src/app/private-send`) | Hinkal | Arbitrum One (real funds) | `GET /hinkal/status`, `POST /hinkal/send`, `GET /hinkal/send-status`, `POST /hinkal/recover` |
+
+```sh
+cd privacy/server
+cp .env.example .env     # SEED_PHRASE (testnet) and, for Hinkal, HINKAL_SEED_PHRASE + HINKAL_RECIPIENT
+npm install
+npm start                # Node.js 26 for Hinkal; on Node.js 22 its SDK doesn't load as native ESM
+```
+
+The Hinkal screen moves real funds. The server fixes the amount (`HINKAL_DEMO_AMOUNT`)
+and refuses anything above `HINKAL_MAX_AMOUNT`. Both screens are demos only: the
+server signs with seeds from its `.env`, which makes the setup custodial.

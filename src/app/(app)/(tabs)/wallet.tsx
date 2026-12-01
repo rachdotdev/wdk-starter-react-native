@@ -10,6 +10,7 @@ import {
   CreditCard,
   RefreshCw,
   ShieldCheck,
+  EyeOff,
   ChevronRight,
 } from 'lucide-react-native';
 import { Screen, Text, Card, LoadingState, ErrorState, AssetIcon } from '@/components';
@@ -161,6 +162,20 @@ export default function WalletHome() {
               <View style={{ flex: 1 }}>
                 <Text variant="tokenName">Private payments</Text>
                 <Text variant="small" color="textSecondary">Shielded balances with Bermuda · Plasma testnet demo</Text>
+              </View>
+              <ChevronRight size={moderateScale(18)} color={theme.colors.textSecondary} />
+            </Card>
+          </Pressable>
+        )}
+
+        {/* Private send demo (Hinkal, real funds): see app/private-send. */}
+        {isPrivacyConfigured && (
+          <Pressable onPress={() => router.push('/private-send')}>
+            <Card style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <EyeOff size={moderateScale(20)} color={theme.colors.brand} />
+              <View style={{ flex: 1 }}>
+                <Text variant="tokenName">Private send</Text>
+                <Text variant="small" color="textSecondary">One-call private payments with Hinkal · Arbitrum</Text>
               </View>
               <ChevronRight size={moderateScale(18)} color={theme.colors.textSecondary} />
             </Card>
