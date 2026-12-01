@@ -10,7 +10,24 @@
 //
 // Hinkal's SDK doesn't load as native ESM on Node.js 22 (it does on Node.js 26),
 // so the module is imported lazily: the Bermuda routes keep working either way.
+import { createRequire, registerHooks } from 'node:module'
 import { InputError, parseUnits, formatUnits } from './bermuda.js'
+
+// @hinkal/common is bundled by Rolldown, whose ESM output calls a global `require`
+// for Node built-ins such as "path". Native ESM has none, so give it one.
+globalThis.require ??= createRequire(import.meta.url)
+
+// It also does `import * as forge from 'node-forge'`, which only works through a
+// bundler. Point that import at a shim with named exports (see node-forge-esm.js).
+const forgeShim = new URL('./node-forge-esm.js', import.meta.url).href
+registerHooks({
+  resolve (specifier, context, nextResolve) {
+    if (specifier === 'node-forge' && context.parentURL?.includes('/@hinkal/')) {
+      return { url: forgeShim, shortCircuit: true }
+    }
+    return nextResolve(specifier, context)
+  }
+})
 
 const ARBITRUM_USDT0 = '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9' // USD₮0 on Arbitrum One (6 decimals)
 
