@@ -1,0 +1,17 @@
+{
+  "name": "privacy-article-bermuda",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install:article": "npm install --save-exact 'git+https://github.com/BermudaBay/wdk-wallet-evm-bermuda.git#c61ea036c6bf427420d9215a819cf9db95cb0164' @tetherto/wdk-wallet@1.0.0-beta.17 @tetherto/wdk-wallet-evm@1.0.0-beta.17 @tetherto/wdk",
+    "typecheck": "node run.mjs --emit-only all wdk native && tsc -p tsconfig.json",
+    "accounts": "node --env-file=.env run.mjs accounts",
+    "wdk": "node --env-file=.env run.mjs wdk",
+    "balance": "node --env-file=.env run.mjs balance",
+    "deposit": "node --env-file=.env run.mjs deposit",
+    "native": "node --env-file=.env run.mjs native",
+    "transfer": "node --env-file=.env run.mjs transfer",
+    "withdraw": "node --env-file=.env run.mjs withdraw",
+    "all": "node --env-file=.env run.mjs all"
+  }
+}
