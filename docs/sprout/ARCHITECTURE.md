@@ -195,7 +195,7 @@ src/
 - **Writes**: `account.sendTransaction({ to: vault, data })` (or an array for batched calls) on the 7702 gasless account; `quoteSendTransaction` gives the fee shown before confirming.
 - **Reads**: contract views + event logs per chain, summed into one USD total, with a per-chain breakdown in a secondary view.
 - **Pending / confirmed / failed**: from the UserOperation receipt, shown on every action.
-- **Demo mode** (pending the decision in the thread): either separate devices only, or also three separate seeds on one phone behind a clearly labelled role switcher.
+- **Key model (decided)**: every family member has their own WDK wallet on their own device. A clearly labelled **Demo mode** can also hold several members' wallets on one phone (each a separate seed, never one seed with several indexes) behind a role switcher. Live demo: two simulators, the child on one and both parents (switchable) on the other.
 
 ## 9. Build order (each stage runs on its own)
 
