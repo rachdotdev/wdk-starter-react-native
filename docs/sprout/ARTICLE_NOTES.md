@@ -15,3 +15,10 @@ Running notes, newest last. Each entry is something worth a paragraph.
 - **Contracts can't run on a timer.** Recurring allowance is a pull schedule anyone can trigger when due, with an honest reminder when nobody does.
 - **Matching uses a high-water mark** so moving the same $10 between goals can't be matched twice.
 - **Design workflow.** taste-skill is built for marketing websites (sections, photographs, a browser gate); we used its brand-token generator and interaction rules, not its landing-page gate. Brand is Barbie-*inspired* (hot pink, rounded, bold) without Mattel's marks.
+
+## Decision: mainnet on Arbitrum One
+
+- Raquel moved the build from testnets to **Arbitrum One mainnet**: real USD₮0, fees of a few cents. Aave V3 is live there with a USD₮0 reserve, so Grow earns real (variable) yield.
+- Side effect worth a paragraph: on mainnet the WDK Aave module *does* cover the chain, but still can't be the Grow mechanism, because it supplies from the signer's own funds. We use it for reads (`getAccountData(vault)`), and the vault calls `Pool.supply` itself.
+- Fees: token-paymaster mode in the 7702 module, so each family member pays fees in USD₮0 from their own wallet; no ETH, and no app operator paying gas.
+- Mainnet + unaudited contracts = small amounts only, and a fork test against the real Aave pool before deploying.

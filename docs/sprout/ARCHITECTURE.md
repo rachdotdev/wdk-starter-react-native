@@ -31,7 +31,7 @@ Checked against the published npm packages (Dec 2026) and the WDK module index.
 
 | Need | WDK module | Used for |
 |---|---|---|
-| Wallet for every family member | `@tetherto/wdk-wallet-evm-7702-gasless` (beta.15) | Each parent and the child get their own EIP-7702 smart account. Gas is sponsored by a paymaster on testnet, so nobody needs ETH. `sendTransaction` accepts **an array** of calls (one UserOperation), which we use for `approve + returnToSave` in one tap. `chainId` in the config makes the module refuse a provider on the wrong chain |
+| Wallet for every family member | `@tetherto/wdk-wallet-evm-7702-gasless` (beta.15) | Each parent and the child get their own EIP-7702 smart account. Fees are paid in USD₮0 through a token paymaster, so nobody needs ETH. `sendTransaction` accepts **an array** of calls (one UserOperation), which we use for `approve + returnToSave` in one tap. `chainId` in the config makes the module refuse a provider on the wrong chain |
 | React Native host | `@tetherto/wdk-react-native-core` + `wdk-worklet-bundler` | Keys live in the Bare worklet and never reach JS |
 | Prices | `@tetherto/wdk-pricing-coingecko-http` | USD totals (USD₮ ≈ $1, but the hook stays for other assets) |
 | History | `@tetherto/wdk-indexer-http` | Spend-bucket history on the child's own address (bucket history comes from our contract's events) |
@@ -43,34 +43,41 @@ Evaluated and **not** used as the enforcement layer:
 | Module | Why not |
 |---|---|
 | `@tetherto/wdk-wallet-multisig-safe` | A Safe has **one** threshold. Sprout needs 2-of-2 for Save→Spend, 1-of-2 for Save→Grow and Grow→Save, quest-gated Allowance→Save, and a child who can trigger some moves but is not an owner. Doing that on Safe means a Safe per bucket plus custom Guards/Modules to restrict destinations, and it relies on the Safe Transaction Service API. A purpose-built vault is smaller and easier to audit. |
-| `@tetherto/wdk-protocol-lending-aave-evm` | It acts on the **WDK account's own funds** (`supply` from the signer). Grow funds sit in our vault contract, not in a parent's account, so the contract has to call the yield protocol itself. Also its address map is **mainnet only** (no Sepolia / Base Sepolia). |
+| `@tetherto/wdk-protocol-lending-aave-evm` (for writes) | It acts on the **WDK account's own funds** (`supply` from the signer). Grow funds sit in our vault contract, not in a parent's account, so the contract has to call Aave itself. We **do** use the module on Arbitrum for reads (`getAccountData(vault)`). |
 | `@tetherto/wdk-policies` | Its own description: "runs in the caller's process and is **not a security boundary**". We may add it on the child's device as defence in depth, never as the enforcement. |
 
 What WDK does not provide, so we build it:
 
 1. **Per-bucket authorization rules** → a custom contract, `SproutVault` (section 4).
-2. **Yield on testnet** → `SproutVault` deposits into an ERC-4626 vault: Aave V3's testnet static aToken for USDT where it exists, else a clearly labelled `TestYieldVault`.
+2. **Yield** → `SproutVault` itself calls Aave V3 `Pool.supply` / `Pool.withdraw` on Arbitrum (receiver hard-coded to the vault). The WDK Aave module can't do this because it supplies from the signer's own funds, but we use it to read the vault's position.
 3. **Recurring allowance automation** → a pull schedule inside `SproutVault` that anyone can trigger when it is due (section 6).
 4. **Family coordination** (requests, approvals, quests) → the contract's events are the shared state. No backend holds keys or funds.
 
 ## 3. Networks and token
 
-Two EVM testnets, same authorization model on both:
+**Decision (11 Dec): mainnet, Arbitrum One first.** This replaces the testnet
+plan in the original brief. Real USD₮ and real (small) fees.
 
-| | Ethereum Sepolia | Base Sepolia |
-|---|---|---|
-| Chain id | 11155111 | 84532 |
-| Bundler / paymaster | Candide public or Pimlico (both EntryPoint v0.8) | same |
-| Test USD₮ | Aave testnet USDT `0xaA8E…33D0` (6 dp, mint from the Aave faucet) | Aave testnet USDT `0x0a21…E54a` |
-| Grow | Aave V3 Sepolia static aUSDT (ERC-4626) `0x9782…B750` | Aave V3 Base Sepolia stata USDT `0xf63d…eC0F` |
+| | Arbitrum One |
+|---|---|
+| Chain id | 42161 |
+| Asset | USD₮0 `0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9` (6 dp) |
+| Grow | Aave V3 Pool `0x794a61358D6845594F94dc1DB02A252b5b4814aD`, aArbUSDT `0x6ab707Aca953eDAeFBc4fD23bA73294241490620` |
+| Aave reads | `@tetherto/wdk-protocol-lending-aave-evm` supports Arbitrum: `getAccountData(vaultAddress)` reads the vault's position |
+| Fees | `wdk-wallet-evm-7702-gasless` in **token-paymaster mode**: each person pays fees in USD₮0 from their own wallet (a few cents on Arbitrum), so nobody needs ETH and the app operator funds nothing |
 
-The UI calls it **"Test USD₮"** everywhere and the network chip says
-"Testnet". Addresses come from `@bgd-labs/aave-address-book`; we verify each
-on-chain before relying on it (see blockers).
+Addresses come from `@bgd-labs/aave-address-book` and are checked on-chain
+before deploy. A second network (to show multichain) is an open decision:
+Polygon PoS is the natural pair (Aave V3 has a USD₮0 reserve at
+`0xc2132D05D31c914a87C6611C10748AEb04B58e8F`, and the starter already
+configures it).
 
 Bitcoin and Spark stay in the code but are hidden in Sprout: the bucket rules
 can't be enforced on them (no contracts), and the brief requires the rules on
 **every** supported network.
+
+**Mainnet means real money in unaudited contracts.** The demo should use
+small amounts (a few dollars), and the UI says "Beta: unaudited contracts".
 
 ## 4. How the buckets are enforced
 
@@ -100,8 +107,8 @@ child's to spend, with no further approval.
 | External → Allowance | plain ERC-20 `transfer` to the vault | anyone | Allowance is computed as `balance − save`; any unaccounted token is Allowance |
 | Allowance → Save | `verifyQuest(id)` | parent A or B | Quest must be `AwaitingVerification`; reward was reserved at creation; status moves to `Completed` once |
 | Save → Spend | `approveSpend(id)` | parent A **and** B | Executes inside the second approval; destination is the **child address stored in the vault**, never a parameter |
-| Save → Grow | `approveGrow(id)` | parent A or B | Only to the immutable `growVault` set at deploy, exact-amount approval reset to 0 after |
-| Grow → Save | `withdrawGrow(amount)` / `approveGrowWithdraw(id)` | parent A or B | `receiver` and `owner` are hard-coded to the vault; the amount is credited to Save |
+| Save → Grow | `approveGrow(id)` | parent A or B | Only to the immutable Aave `pool` set at deploy, exact-amount approval reset to 0 after |
+| Grow → Save | `withdrawGrow(amount)` / `approveGrowWithdraw(id)` | parent A or B | Aave `withdraw(to = vault)` is hard-coded; the amount is credited to Save |
 | Spend → Save | `returnToSave(amount)` | child | `transferFrom(child)` then `save += amount` (batched with the approve in one UserOp) |
 | Spend → external | ordinary WDK `transfer` from the child's wallet | child | It's the child's own wallet |
 | Anything else | no function exists | nobody | e.g. there is no Allowance→Spend, Grow→Spend, or "parent withdraws to self" |
@@ -109,7 +116,7 @@ child's to spend, with no further approval.
 ### Why a parent can't use Grow's lower threshold to reach Spend
 
 Grow has one exit and it goes to Save. Save's only exit to the child is the
-2-of-2 path. The `growVault` address and the token are `immutable`; there is
+2-of-2 path. The Aave pool, aToken and USD₮0 addresses are `immutable`; there is
 no setter, owner or upgrade proxy. A single parent can move money between
 Save and Grow as often as they like, and it never leaves the vault.
 
@@ -138,8 +145,8 @@ signatures, so there is nothing to replay on another chain or contract.
 All in `contracts/` (Foundry, Solidity 0.8.x, OpenZeppelin `SafeERC20`, `Clones`, `ReentrancyGuard`).
 
 1. **`SproutVault`** (per child, per chain). Roles: `parentA`, `parentB`, `child`. State: `save`, `reserved`, `locked`, goals, quests, requests, `growPrincipal`, schedules, matching settings. Events for everything the UI shows.
-2. **`SproutFactory`**. Deploys vaults as minimal clones with `cloneDeterministic(salt = keccak(parentA, parentB, child, nonce))` and initializes them in the same transaction, so nobody can front-run initialization. Deployed through the deterministic CREATE2 deployer, so the factory **and every vault get the same address on Sepolia and Base Sepolia**: one gift address for the child on both chains.
-3. **`TestYieldVault`** (only if a testnet Aave reserve is unusable). ERC-4626 that accrues a fixed test rate, named "Test yield (not real)" in the UI.
+2. **`SproutFactory`**. Deploys vaults as minimal clones with `cloneDeterministic(salt = keccak(parentA, parentB, child, nonce))` and initializes them in the same transaction, so nobody can front-run initialization. Deployed through the deterministic CREATE2 deployer, so the factory **and every vault get the same address on every supported chain**: one gift address for the child everywhere.
+3. **Grow adapter: Aave V3.** `pool` and `aToken` are immutable in each vault. Deposit = exact `forceApprove` + `supply(onBehalfOf = vault)` then approval reset; withdraw = `withdraw(to = vault)`. Grow value = `aToken.balanceOf(vault)`. The vault has no borrow function, so the supplied USD₮0 can never back a loan.
 
 Goals, quests and matching also live in `SproutVault`, because their rules
 touch money:
@@ -167,7 +174,7 @@ app shows a labelled **"Allowance due: tap to remind Mum"** card, never a fake
 - **Lost child key**: both parents call `changeChild(new)` (2-of-2). Funds already in Spend are in the child's wallet; only the child's seed backup (WDK cloud backup, already in the starter) recovers them.
 - **Both parents lost**: funds stay in the vault. That is the honest cost of having no admin. Production option: a guardian chosen at setup with the same 7-day timelock.
 - **Trust assumptions**: the contracts (unaudited), the ERC-4626 yield vault (protocol risk, variable APY), the bundler and paymaster (can refuse to sponsor, cannot move funds), the RPC (can lie about reads; writes are still signed locally), and every person's own device and seed.
-- **Privacy**: quest titles, goal names and request reasons are emitted in events, so **they are public on-chain**. Fine for a testnet demo; production should store hashes on-chain and encrypted text off-chain. The child's name never goes on-chain.
+- **Privacy**: quest titles, goal names and request reasons are emitted in events, so **they are public on-chain**. On mainnet this matters: keep titles generic for the demo. Production should store hashes on-chain and encrypted text off-chain. The child's name never goes on-chain.
 - **Funds given to the child can't be clawed back.** The brief's table has no Allowance→external path, so an over-deposit stays with the child. We show a confirm step before every deposit.
 
 ## 8. App architecture
@@ -175,7 +182,7 @@ app shows a labelled **"Allowance due: tap to remind Mum"** card, never a fake
 ```
 src/
   sprout/
-    chains.ts          # Sepolia + Base Sepolia: chainId, token, growVault, factory, explorer
+    chains.ts          # Arbitrum One (+ second chain): chainId, USD₮0, Aave pool/aToken, factory, explorer
     abi/               # generated from contracts/out
     vault/
       reads.ts         # viem publicClient reads + event log queries (no keys)
@@ -201,26 +208,26 @@ src/
 
 1. Design system (Sprout tokens, bucket colours, components) + app shell. *Canvas first, for review.*
 2. Family onboarding and roles (local profiles, QR family code, per-person WDK wallet).
-3. Networks: Sepolia + Base Sepolia in `networks.ts` / `wdk.config.js`; Test USD₮ balances.
+3. Networks: Arbitrum One in `networks.ts` / `wdk.config.js` (token-paymaster fees); USD₮0 balances.
 4. Contracts + Foundry tests for every row of the rules table and every bypass attempt; deploy scripts.
 5. Four-bucket dashboard wired to the vault.
 6. Approval workflows (Spend 2-of-2, Grow 1-of-2).
 7. Quests and rewards.
 8. Savings goals.
-9. Grow on Aave testnet (or labelled TestYieldVault).
+9. Grow on Aave V3 Arbitrum.
 10. Recurring allowance and matching.
 11. QR pay and family gifting.
 12. Activity and notifications.
-13. End-to-end demo script (brief §17) on both chains, polish.
+13. End-to-end demo script (brief §17), polish.
 
 ## 10. Blockers and risks
 
 | Item | Impact | Plan |
 |---|---|---|
-| No official USD₮ on testnets | Must use a stand-in | Aave's testnet USDT, labelled "Test USD₮" |
-| Aave testnet faucet limits / reserve paused or capped | Grow deposit could fail | Check reserve status before demo; fallback `TestYieldVault`, labelled |
-| WDK Aave module is mainnet-only and account-based | Can't use it for Grow | Vault calls the ERC-4626 directly (documented above) |
-| Paymaster sponsorship on Base Sepolia | Sends fail without gas | Candide public endpoint or a free Pimlico key; show "can't cover fees" state |
-| `wdk-react-native-core` beta API drift | Build breaks | Pin versions from `sda`; keep the merge's lockfile |
-| Building iOS/Android needs a Mac / device | Can't be verified from the cloud session | Contracts and logic are tested here; app runs are on Raquel's machine |
-| Contracts are unaudited | Not production-ready | Stated in UI and docs; testnet only |
+| Unaudited contracts holding real USD₮0 | Funds at risk if there's a bug | Full Foundry test suite incl. a mainnet-fork test against real Aave; small demo amounts; "Beta" label |
+| Aave protocol risk, variable APY | Grow can lose value | Shown on the Grow screen; no borrowing path exists |
+| Fees in USD₮0 via token paymaster | A wallet with 0 USD₮0 can't send | Fee quoted before every action; "not enough for the fee" state; parents keep ~$1 for fees |
+| Bundler/paymaster API key for Arbitrum (Pimlico or Candide) | Needed to send | `.env` placeholder; free tier is enough for a demo |
+| Second network for the multichain demo | Brief §12/§17.18 | Decision pending (Polygon PoS suggested) |
+| `wdk-react-native-core` beta API drift | Build breaks | Pin versions from `sda` |
+| Building iOS/Android needs a Mac | Can't be verified from the cloud session | Contracts and logic tested here; app runs on Raquel's machine |
