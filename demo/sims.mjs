@@ -36,13 +36,13 @@ const simctl = (...args) => out('xcrun', ['simctl', ...args])
 const { devicetypes } = JSON.parse(simctl('list', 'devicetypes', '-j'))
 const { runtimes } = JSON.parse(simctl('list', 'runtimes', '-j'))
 const ios = runtimes.filter((r) => r.platform === 'iOS' && r.isAvailable).sort((a, b) => a.version.localeCompare(b.version, undefined, { numeric: true }))
-const runtime = ios[ios.length - 1]
-if (!runtime) throw new Error('No iOS simulator runtime installed (Xcode > Settings > Components)')
 const wanted = process.env.DEMO_DEVICE
-const supported = new Set(runtime.supportedDeviceTypes?.map((d) => d.identifier) ?? devicetypes.map((d) => d.identifier))
-const candidates = devicetypes.filter((d) => supported.has(d.identifier) && /^iPhone \d+ Pro$/.test(d.name))
-  .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-const deviceType = wanted ? devicetypes.find((d) => d.name === wanted) : candidates[candidates.length - 1]
+const isWanted = (name) => wanted ? name === wanted : /^iPhone \d+ Pro$/.test(name)
+const supports = (r) => devicetypes.filter((d) => isWanted(d.name) && (!r.supportedDeviceTypes || r.supportedDeviceTypes.some((s) => s.identifier === d.identifier)))
+// Newest runtime that can run the model: some runtimes only support one special device.
+const runtime = ios.filter((r) => supports(r).length).pop()
+if (!runtime) throw new Error(`No iOS simulator runtime for ${wanted ?? 'an iPhone Pro'} (Xcode > Settings > Components)`)
+const deviceType = supports(runtime).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).pop()
 if (!deviceType) throw new Error(`Device type not found${wanted ? `: ${wanted}` : ''}. Set DEMO_DEVICE to one of: ${devicetypes.map((d) => d.name).filter((n) => n.startsWith('iPhone')).join(', ')}`)
 console.log(`Simulators: ${deviceType.name}, ${runtime.name}`)
 

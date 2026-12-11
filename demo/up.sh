@@ -48,7 +48,7 @@ rm -f $STATE/board.json
 echo "Starting anvil (fork of Arbitrum One, chain 42161)…"
 FORK_BLOCK_ARGS=()
 [[ -n "${DEMO_FORK_BLOCK:-}" ]] && FORK_BLOCK_ARGS=(--fork-block-number "$DEMO_FORK_BLOCK")
-anvil --fork-url "$FORK_URL" "${FORK_BLOCK_ARGS[@]}" --chain-id 42161 --port 8545 --host 0.0.0.0 \
+anvil --fork-url "$FORK_URL" ${FORK_BLOCK_ARGS[@]+"${FORK_BLOCK_ARGS[@]}"} --chain-id 42161 --port 8545 --host 0.0.0.0 \
   > $LOGS/anvil.log 2>&1 &
 echo $! > $STATE/anvil.pid
 wait_for http://127.0.0.1:8545
@@ -57,7 +57,7 @@ echo "Starting Alto bundler (EntryPoint v0.6, used by the Safe module)…"
 npx alto --entrypoints $ENTRYPOINT_V06 \
   --executor-private-keys $EXECUTOR_KEY --utility-private-key $UTILITY_KEY \
   --rpc-url http://127.0.0.1:8545 --port 4337 --safe-mode false \
-  --deploy-simulations-contract false --log-level warn \
+  --deploy-simulations-contract true --log-level warn \
   > $LOGS/alto.log 2>&1 &
 echo $! > $STATE/alto.pid
 wait_for http://127.0.0.1:4337
@@ -66,7 +66,7 @@ echo "Writing the family…"
 node seed.mjs family
 
 echo "Starting the family board…"
-(cd ../server && FAMILY_FILE=../demo/$STATE/family.json BOARD_STATE_FILE=../demo/$STATE/board.json node family-server.js) \
+(cd ../server && exec env FAMILY_FILE=../demo/$STATE/family.json BOARD_STATE_FILE=../demo/$STATE/board.json node family-server.js) \
   > $LOGS/board.log 2>&1 &
 echo $! > $STATE/board.pid
 for _ in $(seq 1 40); do curl -s -m 1 http://127.0.0.1:8788/health >/dev/null && break; sleep 0.25; done
