@@ -39,11 +39,12 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
         {
           paddingVertical: moderateScale(14),
           paddingHorizontal: moderateScale(16),
-          borderRadius: theme.radii.md,
+          borderRadius: theme.radii.pill,
           backgroundColor: bg(pressed),
           borderWidth: variant === 'secondary' ? 1.5 : 0,
           borderColor: theme.colors.border,
-          transform: [{ scale: pressed ? 0.99 : 1 }],
+          // Sprout: a clear press (taste-skill's "buttons press on tap").
+          transform: [{ scale: pressed ? 0.97 : 1 }],
         },
       ]}
     >
@@ -64,5 +65,5 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
 const styles = StyleSheet.create({
   base: { marginTop: 8 },
   content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  label: { textTransform: 'capitalize', fontWeight: '700' },
+  label: { fontWeight: '700' },
 });

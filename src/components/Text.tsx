@@ -1,7 +1,8 @@
 import React from 'react';
-import { Text as RNText, TextProps as RNTextProps, TextStyle } from 'react-native';
+import { Text as RNText, TextProps as RNTextProps, TextStyle, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme';
 import { useResponsive } from '@/theme/responsive';
+import { displayVariants } from '@/theme';
 import type { TypographyVariant, Palette } from '@/theme';
 
 interface TextProps extends RNTextProps {
@@ -42,12 +43,25 @@ export function Text({ variant = 'body', color = 'textPrimary', center, mono, st
   // Keep the line-height : font-size ratio the design specified, scaled together.
   const lineHeight = base.lineHeight ? (fontSize / base.fontSize) * base.lineHeight : undefined;
 
+  // Custom fonts ignore fontWeight on Android, so pick the family by the
+  // final weight (a caller's style can override the variant's weight).
+  const finalWeight = String(StyleSheet.flatten(style)?.fontWeight ?? base.fontWeight ?? '400');
+  const fontFamily = mono
+    ? theme.fonts.mono
+    : (displayVariants as readonly string[]).includes(variant)
+      ? theme.fonts.display
+      : Number(finalWeight) >= 700 || finalWeight === 'bold'
+        ? theme.fonts.bold
+        : Number(finalWeight) >= 500
+          ? theme.fonts.medium
+          : theme.fonts.regular;
+
   return (
     <RNText
       {...rest}
       style={[
         { ...base, fontSize, lineHeight },
-        { color: theme.colors[color], fontFamily: mono ? theme.fonts.mono : undefined },
+        { color: theme.colors[color], fontFamily },
         center && { textAlign: 'center' },
         style,
       ]}

@@ -41,48 +41,84 @@ export interface Palette {
   bitcoin: string;
   tron: string;
 
+  // Sprout buckets: solid colour, light tint, and text that passes 4.5:1 on the tint
+  allowance: string;
+  allowanceTint: string;
+  allowanceText: string;
+  save: string;
+  saveTint: string;
+  saveText: string;
+  spend: string;
+  spendTint: string;
+  spendText: string;
+  grow: string;
+  growTint: string;
+  growText: string;
+
   // Fixed
   white: string;
   black: string;
 }
 
+const buckets = {
+  allowance: '#F5A524',
+  allowanceTint: '#FFF4D6',
+  allowanceText: '#7A4E00',
+  save: '#2F6BFF',
+  saveTint: '#E6EEFF',
+  saveText: '#1D47B8',
+  spend: '#12A150',
+  spendTint: '#DDF7E6',
+  spendText: '#0F6B37',
+  grow: '#8B5CF6',
+  growTint: '#F1EAFF',
+  growText: '#5B2BC4',
+} as const;
+
+/**
+ * Sprout light palette: Barbie-inspired hot pink on a blush ground, plum ink.
+ * Tokens generated and contrast-checked with taste-skill's brand tool; see
+ * docs/sprout/DESIGN.md. (The starter's original orange palette is in git history.)
+ */
 export const lightPalette: Palette = {
-  brand: '#FF4E00',
-  brandPressed: '#CC3E00',
-  brandTint: 'rgba(255,78,0,0.16)',
-  brandTintPressed: 'rgba(204,62,0,0.16)',
+  brand: '#E0218A',
+  brandPressed: '#B8186F',
+  brandTint: '#FFE1F0',
+  brandTintPressed: '#FFC2E1',
 
-  textPrimary: '#171717',
-  textSecondary: 'rgba(23,23,23,0.6)',
-  textDisabled: 'rgba(23,23,23,0.3)',
+  textPrimary: '#2A0A1E',
+  textSecondary: '#7A4A64',
+  textDisabled: 'rgba(42,10,30,0.3)',
 
-  bgPrimary: '#FFFFFF',
-  bgSecondary: '#FAF7F5',
+  bgPrimary: '#FFF5FA',
+  bgSecondary: '#FFFFFF',
   bgTertiary: 'rgba(255,255,255,0.75)',
 
-  border: '#EBE4E1',
-  borderStrong: '#D9D9D9',
-  pressed: 'rgba(0,0,0,0.08)',
-  disabledBg: 'rgba(0,0,0,0.06)',
+  border: '#F6E3EE',
+  borderStrong: '#FFC2E1',
+  pressed: 'rgba(224,33,138,0.08)',
+  disabledBg: 'rgba(42,10,30,0.06)',
 
-  success: '#27AE60',
-  successTint: 'rgba(39,174,96,0.12)',
-  error: '#EB5757',
+  success: '#12A150',
+  successTint: '#DDF7E6',
+  error: '#B42318',
 
   usdt: '#26A17B',
   ethereum: '#627EEA',
   bitcoin: '#F7931A',
   tron: '#FF060A',
 
+  ...buckets,
+
   white: '#FFFFFF',
-  black: '#171717',
+  black: '#2A0A1E',
 };
 
 export const darkPalette: Palette = {
-  brand: '#FF5A0F',
-  brandPressed: '#E24E00',
-  brandTint: 'rgba(255,90,15,0.18)',
-  brandTintPressed: 'rgba(226,78,0,0.18)',
+  brand: '#FF4FA8',
+  brandPressed: '#E0218A',
+  brandTint: 'rgba(255,79,168,0.18)',
+  brandTintPressed: 'rgba(224,33,138,0.22)',
 
   textPrimary: '#F5F5F5',
   textSecondary: 'rgba(245,245,245,0.6)',
@@ -105,6 +141,8 @@ export const darkPalette: Palette = {
   ethereum: '#627EEA',
   bitcoin: '#F7931A',
   tron: '#FF060A',
+
+  ...buckets,
 
   white: '#FFFFFF',
   black: '#000000',

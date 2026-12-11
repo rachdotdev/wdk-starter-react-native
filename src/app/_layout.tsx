@@ -14,6 +14,14 @@ import 'react-native-get-random-values';
 import { CloudBackupProvider } from '@/wdk/cloud-backup/CloudBackupContext';
 import { Toast } from '@/components';
 import { AccountDiscovery } from '@/wdk/hooks/AccountDiscovery';
+import { useFonts } from 'expo-font';
+import { Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import {
+  Manrope_400Regular,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+} from '@expo-google-fonts/manrope';
 
 function useEdgeToEdge() {
   const theme = useTheme();
@@ -49,6 +57,17 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  // Sprout fonts. Text renders in the system font until these load (no
+  // blocking splash), so a slow font load never hides the wallet.
+  useFonts({
+    Fredoka_500Medium,
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    Manrope_400Regular,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+  });
   return (
     <WdkAppProvider wdkConfigs={wdkConfigs} bundle={{ bundle: wdkBundle as string }}>
       <AutoLockOnBackground />

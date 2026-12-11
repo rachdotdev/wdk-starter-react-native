@@ -99,6 +99,18 @@ export interface NetworkDefinition {
     provider: string | undefined;
     bundlerUrl: string | undefined;
     paymasterUrl: string | undefined;
+    /** Pins the WDK account to this chain: it refuses to build or sign a
+     * UserOperation if the provider reports any other chain. */
+    chainId?: number;
+    /**
+     * Token-paymaster mode (Sprout, mainnet): when set, fees are paid in
+     * `paymasterTokenAddress` (USD₮0) from the sender's own wallet instead of
+     * being sponsored. The address is your provider's ERC-20 paymaster for
+     * EntryPoint v0.8 on this chain: copy it from the provider's docs or
+     * dashboard. Leave unset to keep sponsored mode.
+     */
+    paymasterAddress?: string | undefined;
+    paymasterTokenAddress?: string;
   };
 
   // ── Display ──────────────────────────────────────────────────────────
@@ -226,6 +238,9 @@ export const NETWORKS = [
       provider: process.env.EXPO_PUBLIC_EVM_ARBITRUM_PROVIDER,
       bundlerUrl: process.env.EXPO_PUBLIC_EVM_ARBITRUM_BUNDLER_URL,
       paymasterUrl: process.env.EXPO_PUBLIC_EVM_ARBITRUM_PAYMASTER_URL,
+      chainId: 42161,
+      paymasterAddress: process.env.EXPO_PUBLIC_EVM_ARBITRUM_PAYMASTER_ADDRESS,
+      paymasterTokenAddress: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9', // USD₮0
     },
     displayNameBase: 'Arbitrum',
     // No networkLabel — mainnet only, so there's no testnet/mainnet
@@ -261,6 +276,9 @@ export const NETWORKS = [
       provider: process.env.EXPO_PUBLIC_EVM_POLYGON_PROVIDER,
       bundlerUrl: process.env.EXPO_PUBLIC_EVM_POLYGON_BUNDLER_URL,
       paymasterUrl: process.env.EXPO_PUBLIC_EVM_POLYGON_PAYMASTER_URL,
+      chainId: 137,
+      paymasterAddress: process.env.EXPO_PUBLIC_EVM_POLYGON_PAYMASTER_ADDRESS,
+      paymasterTokenAddress: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F', // USD₮0
     },
     displayNameBase: 'Polygon',
     color: '#8247E5',
@@ -386,13 +404,24 @@ function buildEvmConfig(
         `balances and sends on this network will not work until they're set in .env.`,
     );
   }
-  return {
+  const common = {
     provider: evm.provider || '',
     bundlerUrl: evm.bundlerUrl || '',
     ...(evm.paymasterUrl ? { paymasterUrl: evm.paymasterUrl } : {}),
+    ...(evm.chainId ? { chainId: evm.chainId } : {}),
     delegationAddress: EVM_DELEGATION_ADDRESS,
-    isSponsored: true,
   };
+  if (evm.paymasterAddress && evm.paymasterTokenAddress) {
+    // Fees in USD₮0 from the sender's own wallet. The module checks that the
+    // paymaster RPC returns this exact address before signing.
+    return {
+      ...common,
+      isSponsored: false,
+      paymasterAddress: evm.paymasterAddress,
+      paymasterToken: { address: evm.paymasterTokenAddress },
+    };
+  }
+  return { ...common, isSponsored: true };
 }
 
 /**
