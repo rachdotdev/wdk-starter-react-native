@@ -1,0 +1,32 @@
+# Sprout contracts: unit tests, fuzz tests, and the Arbitrum One fork test
+# against the real Aave V3 pool and USD₮0. No secrets needed: the fork uses
+# Arbitrum's public RPC unless ARBITRUM_RPC_URL is set as a repository variable.
+name: Contracts
+
+on:
+  pull_request:
+    paths: ["contracts/**", ".github/workflows/contracts.yaml"]
+  push:
+    branches: [kids-wallet]
+    paths: ["contracts/**", ".github/workflows/contracts.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    env:
+      FOUNDRY_PROFILE: ci
+      ARBITRUM_RPC_URL: ${{ vars.ARBITRUM_RPC_URL || 'https://arb1.arbitrum.io/rpc' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge build --sizes
+      - run: forge test -vv
