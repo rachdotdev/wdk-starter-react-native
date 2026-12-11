@@ -56,7 +56,7 @@ export function StatusPill({ request }: { request: FamilyRequest }) {
 }
 
 // In the recorded demo the banner stays until it is tapped (or 30 s), so a slow test driver never misses it.
-const BANNER_MS = DEMO_MODE ? 30000 : 6000;
+const BANNER_MS = DEMO_MODE ? 120000 : 6000;
 
 /**
  * An iOS-style notification banner that drops in from the top of the screen. The app shows it when the

@@ -10,6 +10,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Decline"
     timeout: 10000
+- scroll
 - tapOn: "Decline"
 - extendedWaitUntil:
     visible: "Declined"

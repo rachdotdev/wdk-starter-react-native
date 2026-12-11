@@ -75,7 +75,7 @@ try {
   for (const step of STEPS) {
     const start = Date.now()
     console.log(`▶ ${step.role}: ${step.caption}`)
-    const r = spawnSync('maestro', ['--device', sims[step.role].udid, 'test', '-e', `APP_ID=${appId}`, join(here, 'maestro', `${step.flow}.yaml`)], { stdio: 'inherit' })
+    const r = spawnSync('maestro', ['--device', sims[step.role].udid, 'test', '--no-reinstall-driver', '-e', `APP_ID=${appId}`, join(here, 'maestro', `${step.flow}.yaml`)], { stdio: 'inherit' })
     if (r.status !== 0) throw new Error(`Maestro flow ${step.flow} failed on ${step.role}`)
     await sleep(step.hold)
     timeline.steps.push({ ...step, start, end: Date.now() })

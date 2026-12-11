@@ -127,7 +127,7 @@ function HistoryRow({ request }: { request: FamilyRequest; mine: boolean }) {
         <Text variant="small" color="textSecondary">{request.kind === 'allowance' ? `${request.reason} · ` : ''}{detail}</Text>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 6 }}>
-        <Text variant="tokenName">−{formatUsdt(request.amount)}</Text>
+        <Text variant="tokenName">{request.status === 'declined' ? '' : '−'}{formatUsdt(request.amount)}</Text>
         <StatusPill request={request} />
       </View>
     </View>

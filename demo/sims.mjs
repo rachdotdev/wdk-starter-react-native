@@ -39,8 +39,9 @@ const ios = runtimes.filter((r) => r.platform === 'iOS' && r.isAvailable).sort((
 const wanted = process.env.DEMO_DEVICE
 const isWanted = (name) => wanted ? name === wanted : /^iPhone \d+ Pro$/.test(name)
 const supports = (r) => devicetypes.filter((d) => isWanted(d.name) && (!r.supportedDeviceTypes || r.supportedDeviceTypes.some((s) => s.identifier === d.identifier)))
-// Newest runtime that can run the model: some runtimes only support one special device.
-const runtime = ios.filter((r) => supports(r).length).pop()
+// Newest runtime that can run the model (some only support one special device). iOS 27 closes apps that don't
+// use the UIScene life cycle, which React Native's template doesn't yet, so stay below it.
+const runtime = ios.filter((r) => parseInt(r.version, 10) < 27 && supports(r).length).pop()
 if (!runtime) throw new Error(`No iOS simulator runtime for ${wanted ?? 'an iPhone Pro'} (Xcode > Settings > Components)`)
 const deviceType = supports(runtime).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).pop()
 if (!deviceType) throw new Error(`Device type not found${wanted ? `: ${wanted}` : ''}. Set DEMO_DEVICE to one of: ${devicetypes.map((d) => d.name).filter((n) => n.startsWith('iPhone')).join(', ')}`)
@@ -55,13 +56,24 @@ for (const { role, name } of ROLES) {
   sims[role] = { udid, name }
   spawnSync('xcrun', ['simctl', 'boot', udid])
   run('xcrun', ['simctl', 'bootstatus', udid, '-b'])
+  // US English, so the status bar says 9:41 and not 09:41. Takes a restart to apply.
+  const read = spawnSync('xcrun', ['simctl', 'spawn', udid, 'defaults', 'read', '-g', 'AppleLocale'], { encoding: 'utf8' })
+  if (read.stdout?.trim() !== 'en_US') {
+    run('xcrun', ['simctl', 'spawn', udid, 'defaults', 'write', '-g', 'AppleLocale', 'en_US'])
+    run('xcrun', ['simctl', 'spawn', udid, 'defaults', 'write', '-g', 'AppleLanguages', '-array', 'en-US'])
+    run('xcrun', ['simctl', 'shutdown', udid])
+    run('xcrun', ['simctl', 'boot', udid])
+    run('xcrun', ['simctl', 'bootstatus', udid, '-b'])
+  }
   run('xcrun', ['simctl', 'ui', udid, 'appearance', 'light'])
   run('xcrun', ['simctl', 'status_bar', udid, 'override', '--time', '9:41', '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3',
     '--cellularMode', 'active', '--cellularBars', '4', '--operatorName', '', '--batteryState', 'charged', '--batteryLevel', '100'])
   // Fresh keychain: WDK keeps the wallet there, and it survives an app reinstall.
   run('xcrun', ['simctl', 'keychain', udid, 'reset'])
 }
-spawnSync('open', ['-a', 'Simulator'])
+// Show the phones: Xcode 27 replaced Simulator.app with Device Hub.
+const hub = join(out('xcode-select', ['-p']).trim(), '..', 'Applications', 'DeviceHub.app')
+spawnSync('open', existsSync(hub) ? [hub] : ['-a', 'Simulator'])
 
 // ── Build once, install everywhere ──────────────────────────────────────
 const derived = join(state, 'build')

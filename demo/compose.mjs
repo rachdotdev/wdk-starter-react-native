@@ -10,12 +10,15 @@
 //    label, dims the other two, fades between them in 0.5 s, and adds a caption for each step.
 // 4. Writes out/sprout-family-demo.mp4 (1920×1080, 30 fps) and out/sprout-family-demo-contact-sheet.png.
 //
-// Needs ffmpeg and ffprobe on PATH.
+// Needs an ffmpeg with drawtext. Homebrew's plain ffmpeg has none: `brew install ffmpeg-full`.
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+const FULL = '/opt/homebrew/opt/ffmpeg-full/bin/'
+const FFMPEG = process.env.DEMO_FFMPEG || (existsSync(FULL + 'ffmpeg') ? FULL + 'ffmpeg' : 'ffmpeg')
 
 const here = dirname(fileURLToPath(import.meta.url))
 const timelinePath = resolve(process.argv[2] || join(here, '.state/rec/timeline.json'))
@@ -29,6 +32,8 @@ const W = 1920
 const H = 1080
 const FPS = 30
 const HOLD = Number(process.env.DEMO_HOLD || 1.5)
+const MIN_STEP = Number(process.env.DEMO_MIN_STEP || 5)
+const LEAD = 3
 const FADE = 0.5
 const PHONE_H = 800
 const PHONE_TOP = 150
@@ -47,7 +52,7 @@ for (const f of [FONT_DISPLAY, FONT_BODY, FONT_CAPTION]) if (!existsSync(f)) thr
 const timeline = JSON.parse(readFileSync(timelinePath, 'utf8'))
 
 function ff (args, { quiet = true } = {}) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-y', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 })
+  const r = spawnSync(FFMPEG, ['-hide_banner', '-y', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 })
   if (r.status !== 0) {
     console.error(r.stderr.slice(-4000))
     throw new Error('ffmpeg failed')
@@ -76,7 +81,8 @@ for (const role of ORDER) {
 const duration = Math.min(...ORDER.map((r) => Number(probe(norm[r]).format.duration)))
 
 // ── 2. Shorten still stretches ──────────────────────────────────────────
-const steps = timeline.steps.map((s) => ({ ...s, start: rel(s.start), end: rel(s.end) }))
+// Maestro needs several seconds to start each step, so hand over LEAD seconds in: the last result stays up longer.
+const steps = timeline.steps.map((s, i) => ({ ...s, start: rel(s.start) + (i ? LEAD : 0), end: rel(s.end) }))
 const begin = Math.max(0, steps[0].start - 2)
 const end = Math.min(duration, steps[steps.length - 1].end + 2.5)
 
@@ -93,15 +99,35 @@ for (const line of fd.split('\n')) {
 }
 if (open !== null) freezes.push([open, duration])
 
+// A hand-over to another step inside a still stretch starts a new one, so both sides get their pause.
+const starts = steps.map((s) => s.start)
+const stills = freezes.flatMap(([fs, fe]) => {
+  const at = [fs, ...starts.filter((t) => t > fs && t < fe), fe]
+  return at.slice(1).map((t, i) => [at[i], t])
+})
+// What to cut: the rest of each still stretch after its pause.
+let cuts = stills.map(([fs, fe]) => [Math.max(begin, fs + HOLD), Math.min(end, fe)]).filter(([a, b]) => b - a >= 0.2)
+// Every step stays on screen for at least MIN_STEP seconds, so its caption can be read: cut less where needed.
+steps.forEach((s, i) => {
+  const from = i === 0 ? begin : s.start
+  const to = i + 1 < steps.length ? steps[i + 1].start : end
+  const inside = cuts.filter(([a, b]) => a >= from && b <= to)
+  let missing = MIN_STEP - (to - from - inside.reduce((sum, [a, b]) => sum + (b - a), 0))
+  // Share the extra time out, the shortest stretch first, so the start and the result both get some.
+  inside.sort((x, y) => (x[1] - x[0]) - (y[1] - y[0])).forEach((cut, k) => {
+    const give = Math.max(0, Math.min(missing / (inside.length - k), cut[1] - cut[0]))
+    cut[0] += give
+    missing -= give
+  })
+})
 let keep = [[begin, end]]
-for (const [fs, fe] of freezes) {
-  const cutFrom = fs + HOLD
-  if (fe - cutFrom < 0.2) continue
+for (const [from, to] of cuts) {
+  if (to - from <= 0) continue
   keep = keep.flatMap(([a, b]) => {
-    if (fe <= a || cutFrom >= b) return [[a, b]]
+    if (to <= a || from >= b) return [[a, b]]
     const parts = []
-    if (cutFrom > a) parts.push([a, cutFrom])
-    if (fe < b) parts.push([fe, b])
+    if (from > a) parts.push([a, from])
+    if (to < b) parts.push([to, b])
     return parts
   })
 }
@@ -189,7 +215,7 @@ const final = join(outDir, 'sprout-family-demo.mp4')
 console.log(`Composing ${final} (${total.toFixed(1)} s)…`)
 const still = ['-loop', '1', '-framerate', String(FPS), '-t', n(total + 1)]
 ff(['-i', norm.parent1, '-i', norm.child, '-i', norm.parent2, ...still, '-i', mask, ...still, '-i', bezel,
-  '-filter_complex_script', script, '-map', '[out]', '-r', String(FPS), '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', final])
+  '-/filter_complex', script, '-map', '[out]', '-r', String(FPS), '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', final])
 
 // ── 4. Contact sheet ────────────────────────────────────────────────────
 const finalDur = Number(probe(final).format.duration)
@@ -197,7 +223,7 @@ const frames = 16
 const every = finalDur / frames
 const sheet = join(outDir, 'sprout-family-demo-contact-sheet.png')
 ff(['-i', final, '-vf',
-  `fps=1/${n(every)},scale=480:270,drawtext=fontfile='${FONT_BODY}':text='%{pts\\:hms}':fontsize=16:fontcolor=white:box=1:boxcolor=0x2A0A1E@0.8:boxborderw=6:x=8:y=8,tile=4x4:padding=6:margin=6:color=0xFFF5FA`,
+  `fps=1/${n(every)},scale=480:270,drawtext=fontfile='${FONT_BODY}':text='%{pts\\:hms}':fontsize=16:fontcolor=white:box=1:boxcolor=0x2A0A1E@0.8:boxborderw=6:x=8:y=h-th-8,tile=4x4:padding=6:margin=6:color=0xFFF5FA`,
   '-frames:v', '1', sheet])
 
 writeFileSync(join(outDir, 'edit.json'), JSON.stringify({ seconds: finalDur, keep, windows }, null, 2))

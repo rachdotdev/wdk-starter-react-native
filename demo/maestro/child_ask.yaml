@@ -7,7 +7,7 @@ appId: ${APP_ID}
 - tapOn:
     id: "reason-input"
 - inputText: "School trip"
-- hideKeyboard
+- pressKey: Enter
 - tapOn: "Send request"
 - extendedWaitUntil:
     visible: "Request sent"

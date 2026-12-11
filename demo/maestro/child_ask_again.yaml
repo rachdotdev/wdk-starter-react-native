@@ -1,12 +1,16 @@
 # Optional: the child asks for something bigger.
 appId: ${APP_ID}
 ---
+# Put away the "money arrived" banner first.
+- tapOn:
+    id: "notification-banner"
+    optional: true
 - tapOn: "Ask for money"
 - tapOn: "50 USD₮"
 - tapOn:
     id: "reason-input"
 - inputText: "New sneakers"
-- hideKeyboard
+- pressKey: Enter
 - tapOn: "Send request"
 - extendedWaitUntil:
     visible: "Request sent"
