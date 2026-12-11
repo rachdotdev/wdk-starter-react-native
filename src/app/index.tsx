@@ -2,6 +2,8 @@ import React from 'react';
 import { Redirect } from 'expo-router';
 import { useWdkSession } from '@/wdk/hooks/useWdkSession';
 import { LoadingState, ErrorState } from '@/components';
+import { DEMO_MODE, FAMILY } from '@/sprout/family';
+import { DemoAutoUnlock } from '@/sprout/DemoAutoUnlock';
 
 /**
  * Entry gate — routes based on the WDK's real lifecycle state.
@@ -29,7 +31,9 @@ export default function Index() {
 
   if (status === 'loading') return <LoadingState message="Starting up" />;
   if (status === 'error') return <ErrorState message="Wallet failed to initialize. Please close and reopen the app." />;
-  if (status === 'noWallet') return <Redirect href="/(onboarding)/welcome" />;
-  if (status === 'locked') return <Redirect href="/unlock" />;
-  return <Redirect href="/(app)/(tabs)/wallet" />;
+  // Sprout family build: the demo picks a family member instead of onboarding, unlocks without the app
+  // password, and opens the family screens instead of the starter wallet.
+  if (status === 'noWallet') return <Redirect href={DEMO_MODE ? '/family-setup' : '/(onboarding)/welcome'} />;
+  if (status === 'locked') return DEMO_MODE ? <DemoAutoUnlock /> : <Redirect href="/unlock" />;
+  return <Redirect href={FAMILY.enabled ? '/family' : '/(app)/(tabs)/wallet'} />;
 }

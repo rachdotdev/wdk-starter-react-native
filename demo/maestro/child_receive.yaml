@@ -1,0 +1,9 @@
+# The child sees the money arrive.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: ".*arrived for School trip.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Both parents said yes.*"
+    timeout: 15000

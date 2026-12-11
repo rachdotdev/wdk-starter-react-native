@@ -1,0 +1,7 @@
+# Parent 1 approves: the WDK Safe module proposes the transfer and signs it (1 of 2).
+appId: ${APP_ID}
+---
+- tapOn: "Approve"
+- extendedWaitUntil:
+    visible: "✓ You signed · 1 of 2"
+    timeout: 90000

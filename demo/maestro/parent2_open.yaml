@@ -1,0 +1,11 @@
+# Parent 2 taps the "needs you" notification and reviews the request (Parent 1 already signed).
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: ".*Your signature sends it.*"
+    timeout: 20000
+- tapOn:
+    id: "notification-banner"
+- extendedWaitUntil:
+    visible: "Approve and send"
+    timeout: 10000

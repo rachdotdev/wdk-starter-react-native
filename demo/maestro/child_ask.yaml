@@ -1,0 +1,14 @@
+# Child asks for 20 USD₮ for a school trip.
+appId: ${APP_ID}
+---
+- assertVisible: "My Spend money"
+- tapOn: "Ask for money"
+- tapOn: "20 USD₮"
+- tapOn:
+    id: "reason-input"
+- inputText: "School trip"
+- hideKeyboard
+- tapOn: "Send request"
+- extendedWaitUntil:
+    visible: "Request sent"
+    timeout: 15000

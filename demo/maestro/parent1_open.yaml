@@ -1,0 +1,12 @@
+# Parent 1 taps the notification and reviews the request.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: "notification-banner"
+    timeout: 20000
+- tapOn:
+    id: "notification-banner"
+- extendedWaitUntil:
+    visible: "Approve"
+    timeout: 10000

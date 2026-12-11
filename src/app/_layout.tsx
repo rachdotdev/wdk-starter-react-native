@@ -15,6 +15,7 @@ import { CloudBackupProvider } from '@/wdk/cloud-backup/CloudBackupContext';
 import { Toast } from '@/components';
 import { AccountDiscovery } from '@/wdk/hooks/AccountDiscovery';
 import { useFonts } from 'expo-font';
+import { TouchIndicators } from '@/sprout/ui';
 import { Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import {
   Manrope_400Regular,
@@ -22,6 +23,9 @@ import {
   Manrope_700Bold,
   Manrope_800ExtraBold,
 } from '@expo-google-fonts/manrope';
+
+// Demo recordings: draw a circle at every tap (see TouchIndicators).
+const SHOW_TOUCHES = process.env.EXPO_PUBLIC_SPROUT_SHOW_TOUCHES === '1';
 
 function useEdgeToEdge() {
   const theme = useTheme();
@@ -52,6 +56,8 @@ function RootStack() {
       <Stack.Screen name="deposit" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="accounts" />
       <Stack.Screen name="tx" />
+      <Stack.Screen name="family" />
+      <Stack.Screen name="family-setup" />
     </Stack>
   );
 }
@@ -77,7 +83,13 @@ export default function RootLayout() {
             <ThemeProvider>
               <CloudBackupProvider>
                 <WdkSessionGate />
-                <RootStack />
+                {SHOW_TOUCHES ? (
+                  <TouchIndicators>
+                    <RootStack />
+                  </TouchIndicators>
+                ) : (
+                  <RootStack />
+                )}
                 <Toast />
               </CloudBackupProvider>
             </ThemeProvider>

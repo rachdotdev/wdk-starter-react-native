@@ -451,19 +451,43 @@ function buildBitcoinConfig(
   };
 }
 
+/**
+ * Sprout: the family Safe, through `@tetherto/wdk-wallet-multisig-safe`. Each parent's own seed signs for
+ * it; the child's phone registers it too, read-only in practice, to show nothing more than its balance.
+ * Proposals and signatures travel through the family board's Safe Transaction Service endpoints
+ * (`server/family-board.js`), so no Safe API key is needed. The Safe pays its own gas in ETH.
+ * Not registered unless EXPO_PUBLIC_SPROUT_FAMILY=1.
+ */
+function buildFamilySafeConfig() {
+  const arbitrum = BY_KEY.arbitrum.evm!;
+  return {
+    provider: arbitrum.provider || '',
+    bundlerUrl: process.env.EXPO_PUBLIC_FAMILY_BUNDLER_URL || arbitrum.bundlerUrl || '',
+    chainId: 42161,
+    txServiceUrl: `${process.env.EXPO_PUBLIC_FAMILY_BOARD_URL ?? ''}/safe`,
+    safeOptions: { safeAddress: process.env.EXPO_PUBLIC_FAMILY_SAFE_ADDRESS ?? '' },
+    useNativeCoins: true,
+  };
+}
+
 export const wdkConfigs: WdkConfigs<BtcWalletConfig | Evm7702GaslessWalletConfig> = {
-  networks: Object.fromEntries(
-    NETWORKS.map((n) => [
-      n.network,
-      {
-        blockchain: n.network,
-        config:
-          n.kind === 'evm'
-            ? buildEvmConfig(n.network, n.evm!)
-            : buildBitcoinConfig(n.btcNetwork, n.provider),
-      },
-    ]),
-  ),
+  networks: {
+    ...Object.fromEntries(
+      NETWORKS.map((n) => [
+        n.network,
+        {
+          blockchain: n.network,
+          config:
+            n.kind === 'evm'
+              ? buildEvmConfig(n.network, n.evm!)
+              : buildBitcoinConfig(n.btcNetwork, n.provider),
+        },
+      ]),
+    ),
+    ...(process.env.EXPO_PUBLIC_SPROUT_FAMILY === '1'
+      ? { family: { blockchain: 'family', config: buildFamilySafeConfig() as any } }
+      : {}),
+  },
 } as WdkConfigs<BtcWalletConfig | Evm7702GaslessWalletConfig>;
 
 export default wdkConfigs;

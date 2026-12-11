@@ -28,6 +28,7 @@
     "@tetherto/wdk-utils": "^1.0.0-beta.7",
     "@tetherto/wdk-wallet-btc": "^1.0.0-beta.8",
     "@tetherto/wdk-wallet-evm-7702-gasless": "1.0.0-beta.13",
+    "@tetherto/wdk-wallet-multisig-safe": "1.0.0-beta.6",
     "@tetherto/wdk-wallet-spark": "^1.0.0-beta.17",
     "bare-node-runtime": "^1.5.5",
     "bignumber.js": "^11.1.5",

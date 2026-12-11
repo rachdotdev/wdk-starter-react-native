@@ -3,6 +3,7 @@ import { AppState, AppStateStatus } from 'react-native';
 import { useWalletActions } from '@/wdk/hooks/useWalletActions';
 import { usePasswordSession } from '@/state/passwordSession';
 import { useLockSuppression } from '@/state/lockSuppression';
+import { DEMO_MODE } from '@/sprout/family';
 
 /**
  * Locks the wallet when the app leaves the foreground, so returning requires
@@ -40,6 +41,7 @@ export function AutoLockOnBackground() {
       appState.current = next;
 
       if (
+        !DEMO_MODE &&
         activeWalletId &&
         next === 'background' &&
         prev !== 'background' &&

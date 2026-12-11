@@ -1,0 +1,11 @@
+# A parent goes back home and sees the payment at the top of the history.
+appId: ${APP_ID}
+---
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "History"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "School trip"
+    direction: DOWN
+    timeout: 10000

@@ -1,0 +1,14 @@
+# Sets one simulator up as ${ROLE} (parent1, parent2 or child) on the "Who's using this phone?" screen.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Who's using this phone\\?"
+    timeout: 90000
+- tapOn:
+    id: "setup-${ROLE}"
+- extendedWaitUntil:
+    visible:
+      id: "role-badge"
+    timeout: 90000

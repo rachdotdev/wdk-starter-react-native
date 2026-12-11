@@ -1,0 +1,7 @@
+# Parent 2 signs (2 of 2) and the Safe executes the payment.
+appId: ${APP_ID}
+---
+- tapOn: "Approve and send"
+- extendedWaitUntil:
+    visible: "✓ Sent · 2 of 2"
+    timeout: 120000

@@ -1,0 +1,16 @@
+# Optional: Parent 1 says no. Nothing leaves the Safe.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: "notification-banner"
+    timeout: 20000
+- tapOn:
+    id: "notification-banner"
+- extendedWaitUntil:
+    visible: "Decline"
+    timeout: 10000
+- tapOn: "Decline"
+- extendedWaitUntil:
+    visible: "Declined"
+    timeout: 15000

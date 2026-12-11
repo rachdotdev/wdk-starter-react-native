@@ -21,6 +21,10 @@ module.exports = {
     },
     polygon: {
       package: '@tetherto/wdk-wallet-evm-7702-gasless'
+    },
+    // Sprout: the family Safe on Arbitrum One. Both parents own it and both sign every payment.
+    family: {
+      package: '@tetherto/wdk-wallet-multisig-safe'
     }
     // tron: still on hold — see config.ts's comment.
   },

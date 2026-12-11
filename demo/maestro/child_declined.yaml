@@ -1,0 +1,6 @@
+# Optional: the child sees the answer.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: ".*said not this time.*"
+    timeout: 20000
