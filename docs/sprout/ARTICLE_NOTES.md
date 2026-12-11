@@ -22,3 +22,11 @@ Running notes, newest last. Each entry is something worth a paragraph.
 - Side effect worth a paragraph: on mainnet the WDK Aave module *does* cover the chain, but still can't be the Grow mechanism, because it supplies from the signer's own funds. We use it for reads (`getAccountData(vault)`), and the vault calls `Pool.supply` itself.
 - Fees: token-paymaster mode in the 7702 module, so each family member pays fees in USD₮0 from their own wallet; no ETH, and no app operator paying gas.
 - Mainnet + unaudited contracts = small amounts only, and a fork test against the real Aave pool before deploying.
+
+## Pivot: WDK modules only
+
+- First draft enforced the buckets with a custom contract (`SproutVault`, 32 Foundry tests, commit `2d2eee8`). Raquel stopped it: the article should show what **WDK modules alone** can do. Removed in `9decc73`.
+- New model: two Safes per child via `wdk-wallet-multisig-safe` (Allowance 1-of-2, Save 2-of-2), the child's own 7702 wallet as Spend, and `wdk-protocol-lending-aave-evm` for Grow on the existing Aave V3 USD₮0 pool, with the position owned by the Save Safe.
+- Honest trade-off table for the article: Save→Spend is exactly as the brief asks; Grow moves become stricter (both parents); Allowance becomes looser (one parent can move it anywhere); quests, goals and matching are app rules on a "family board".
+- Interesting detail: the Aave module expects an account with `sendTransaction`; the Safe account exposes `propose`. A tiny adapter lets the official Aave module drive a multisig, so the second parent approves Grow like any other Safe proposal.
+- Recovery is the weak spot of a plain 2-of-2 Safe: lose one parent key and Save is stuck. Seed backup (already in the starter) becomes mandatory.
